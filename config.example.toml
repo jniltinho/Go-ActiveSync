@@ -1,0 +1,377 @@
+# =============================================================================
+# Go-ActiveSync — Example Configuration File
+# =============================================================================
+#
+# Copy this file to config.toml and edit it for your environment:
+#
+#   cp config.example.toml config.toml
+#   ./bin/go-activesync-server validate-config
+#   ./bin/go-activesync-server serve
+#
+# Default search paths (first match wins):
+#   ./config.toml
+#   ~/.go-activesync/config.toml
+#   /etc/go-activesync/config.toml
+#
+# Environment variable overrides (prefix: GO_ACTIVESYNC_):
+#   GO_ACTIVESYNC_SERVER_ADDR=:443
+#   GO_ACTIVESYNC_BACKEND_TYPE=combined
+#   GO_ACTIVESYNC_BACKEND_IMAP_HOST=imap.example.com
+#
+# CLI flag overrides (highest priority):
+#   ./bin/go-activesync-server serve --addr :443 --backend combined
+#
+# Precedence: CLI flags > env vars > config file > built-in defaults
+#
+# =============================================================================
+
+
+# =============================================================================
+# [server] — HTTP/HTTPS server settings
+# =============================================================================
+[server]
+
+# Listen address and port.
+# Use ":8080" for development or ":443" for production with TLS.
+addr = ":8080"
+
+# TLS certificate and private key (required in production).
+# Leave empty to start without TLS (development only).
+tls_cert = ""
+tls_key  = ""
+
+# Log verbosity: debug | info | warn | error
+log_level = "info"
+
+# Require devices to exchange a security policy (Provision command)
+# before synchronizing. Recommended for corporate deployments.
+enforce_provisioning = false
+
+
+# =============================================================================
+# [backend] — Backend driver selection
+# =============================================================================
+#
+# Set "type" to the driver that matches your mail system:
+#
+#   imap        → IMAP server (email only)
+#   maildir     → Local Maildir++ filesystem (email only)
+#   carddav     → CardDAV server (contacts only)
+#   caldav      → CalDAV server (calendar and tasks only)
+#   combined    → IMAP + CardDAV + CalDAV (full sync) ← RECOMMENDED
+#   zimbra      → Zimbra Collaboration Suite (SOAP API)
+#   kopano      → Kopano / Zarafa (grapi REST API)
+#   zarafa      → Alias for kopano
+#   openxchange → Open-Xchange App Suite (HTTP API)
+#
+# Only the section matching the selected type is used at runtime.
+# All other sections are ignored.
+#
+# =============================================================================
+[backend]
+type = "imap"
+
+
+# =============================================================================
+# IMAP — Pure IMAP server (email only)
+# =============================================================================
+# Use when your mail server supports IMAP.
+# For full sync (email + contacts + calendar) use type = "combined" instead.
+#
+# Compatible servers: Dovecot, Cyrus IMAP, Microsoft Exchange, Office 365,
+#   Gmail, Fastmail, Yahoo Mail, ProtonMail Bridge, Postfix + Dovecot
+# =============================================================================
+[backend.imap]
+
+# IMAP server hostname or IP address.
+host = "imap.example.com"
+
+# Port: 993 = implicit TLS (recommended) | 143 = STARTTLS or plain
+port = 993
+
+# Implicit TLS on connect (recommended; pair with port = 993).
+tls = true
+
+# STARTTLS: negotiate TLS after connecting on port 143.
+starttls = false
+
+# Skip TLS certificate verification.
+# NEVER set true in production — only for self-signed certs in dev/test.
+tls_skip_verify = false
+
+# Authentication mechanism: plain | login | crammd5 | oauth2
+auth = "plain"
+
+# OAuth2 token URL (required only when auth = "oauth2").
+# oauth2_token_url = "https://login.microsoftonline.com/<tenant>/oauth2/v2.0/token"
+
+# --- Quick reference by provider ---
+#
+# Gmail / Google Workspace:
+#   host = "imap.gmail.com"
+#   port = 993
+#   tls  = true
+#   auth = "plain"
+#   Note: use an App Password if 2-Step Verification is enabled.
+#
+# Office 365 / Exchange Online:
+#   host = "outlook.office365.com"
+#   port = 993
+#   tls  = true
+#   auth = "plain"
+#   Note: enable IMAP in the Exchange Admin Center first.
+#
+# Dovecot (local):
+#   host = "localhost"
+#   port = 993
+#   tls  = true
+#
+# Fastmail:
+#   host = "imap.fastmail.com"
+#   port = 993
+#   tls  = true
+#
+# Yahoo Mail:
+#   host = "imap.mail.yahoo.com"
+#   port = 993
+#   tls  = true
+
+
+# =============================================================================
+# MAILDIR — Local filesystem (email only)
+# =============================================================================
+# Use when email is stored locally in Maildir++ format.
+# Typical setup: Postfix + Dovecot with mail_location = maildir:~/Maildir
+#
+# Authentication note: this driver does NOT verify passwords.
+# Run Go-ActiveSync behind a reverse proxy (nginx, Apache) with PAM or LDAP
+# authentication and only forward requests with valid credentials.
+# =============================================================================
+[backend.maildir]
+
+# Root directory that contains per-user maildir trees.
+# Expected layout: /var/mail/<username>/{cur,new,tmp}
+root_path = "/var/mail"
+
+# Go template for the per-user path under root_path.
+# Available variable: .Username
+#
+# Examples:
+#   "{{ .Username }}"                            → /var/mail/alice/
+#   "{{ .Username }}/Maildir"                    → /var/mail/alice/Maildir/
+#   "{{ slice .Username 0 1 }}/{{ .Username }}"  → /var/mail/a/alice/ (hashed layout)
+user_path_template = "{{ .Username }}"
+
+
+# =============================================================================
+# CARDDAV — CardDAV server (contacts only)
+# =============================================================================
+# Use to sync contacts against a CardDAV server (RFC 6352).
+# The driver auto-discovers address books from the principal URL.
+#
+# Compatible servers: Nextcloud, Radicale, SOGo, Baikal, ownCloud,
+#   Apple iCloud, Google Contacts, Fastmail
+# =============================================================================
+[backend.carddav]
+
+# CardDAV server URL (principal URL or address book collection).
+url = "https://dav.example.com/carddav/"
+
+tls_skip_verify = false
+
+# --- Quick reference by provider ---
+#
+# Nextcloud:
+#   url = "https://nextcloud.example.com/remote.php/dav"
+#
+# Radicale:
+#   url = "https://radicale.example.com"
+#
+# SOGo:
+#   url = "https://sogo.example.com/SOGo/dav/"
+#
+# Baikal:
+#   url = "https://baikal.example.com/dav.php"
+
+
+# =============================================================================
+# CALDAV — CalDAV server (calendar and tasks only)
+# =============================================================================
+# Use to sync calendar events and tasks against a CalDAV server (RFC 4791).
+# The driver auto-discovers calendars from the principal URL.
+#
+# Compatible servers: Nextcloud, Radicale, SOGo, Baikal,
+#   Apple iCloud, Google Calendar, Fastmail
+# =============================================================================
+[backend.caldav]
+
+# CalDAV server URL (principal URL or calendar collection).
+url = "https://dav.example.com/caldav/"
+
+tls_skip_verify = false
+
+# --- Quick reference by provider ---
+#
+# Nextcloud:
+#   url = "https://nextcloud.example.com/remote.php/dav"
+#
+# Google Calendar:
+#   url = "https://www.google.com/calendar/dav"
+#   Note: enable CalDAV in Google account settings; use an App Password.
+#
+# SOGo:
+#   url = "https://sogo.example.com/SOGo/dav/"
+
+
+# =============================================================================
+# COMBINED — IMAP + CardDAV + CalDAV (full sync) ← RECOMMENDED
+# =============================================================================
+# Wires three drivers together:
+#   IMAP     → email folders and messages
+#   CardDAV  → contact address books
+#   CalDAV   → calendar events and tasks
+#
+# The user's credentials from Basic Auth are forwarded automatically to all
+# three servers on every request. No separate admin account is needed.
+#
+# Best for: Nextcloud, SOGo, Radicale, Baikal, or any setup that provides
+# a separate IMAP server alongside a DAV server.
+# =============================================================================
+[backend.combined.imap]
+host            = "imap.example.com"
+port            = 993
+tls             = true
+starttls        = false
+tls_skip_verify = false
+auth            = "plain"
+
+[backend.combined.carddav]
+url             = "https://dav.example.com/carddav/"
+tls_skip_verify = false
+
+[backend.combined.caldav]
+url             = "https://dav.example.com/caldav/"
+tls_skip_verify = false
+
+# --- Example: full Nextcloud sync ---
+#
+# [backend.combined.imap]
+# host = "nextcloud.example.com"
+# port = 993
+# tls  = true
+# auth = "plain"
+#
+# [backend.combined.carddav]
+# url = "https://nextcloud.example.com/remote.php/dav"
+#
+# [backend.combined.caldav]
+# url = "https://nextcloud.example.com/remote.php/dav"
+
+# --- Example: full SOGo sync ---
+#
+# [backend.combined.imap]
+# host = "mail.example.com"
+# port = 993
+# tls  = true
+#
+# [backend.combined.carddav]
+# url = "https://sogo.example.com/SOGo/dav/"
+#
+# [backend.combined.caldav]
+# url = "https://sogo.example.com/SOGo/dav/"
+
+
+# =============================================================================
+# ZIMBRA — Zimbra Collaboration Suite
+# =============================================================================
+# Connects to Zimbra via the SOAP API (port 443/80).
+# Supported versions: Zimbra 8.8.x and 9.x (open source and Network Edition).
+#
+# Authentication uses the AuthRequest SOAP call, which returns a session token.
+# When admin_user is set, delegated authentication is used: the admin obtains
+# tokens on behalf of each user via DelegateAuthRequest.
+#
+# SOAP API reference: https://files.zimbra.com/docs/soap_api/
+# =============================================================================
+[backend.zimbra]
+
+# Zimbra server base URL (no trailing slash).
+url = "https://zimbra.example.com"
+
+# Admin account for delegated authentication (optional).
+# When set, the admin logs in once and proxies requests for all users.
+# Leave empty to use per-user direct authentication.
+admin_user     = ""
+admin_password = ""
+
+tls_skip_verify = false
+
+# --- Example: delegated admin auth ---
+#
+# [backend.zimbra]
+# url            = "https://zimbra.company.com"
+# admin_user     = "admin@company.com"
+# admin_password = "s3cr3t"
+
+
+# =============================================================================
+# KOPANO / ZARAFA — Kopano Collaboration Suite (formerly Zarafa)
+# =============================================================================
+# Connects via the kopano-grapi REST API.
+# Requires kopano-grapi to be installed and running alongside Kopano Core.
+#
+# "zarafa" is an alias for "kopano" — both use this same configuration section.
+#
+# Installing kopano-grapi:
+#   apt-get install kopano-grapi kopano-kapi
+#   systemctl enable --now kopano-grapi
+#
+# grapi REST API reference:
+#   https://documentation.kopano.io/kopanocore_administrator_manual/
+# =============================================================================
+[backend.kopano]
+
+# Kopano server base URL.
+url = "https://kopano.example.com"
+
+# kopano-grapi REST API endpoint (typically url + /api/gc/v1).
+grapi_url = "https://kopano.example.com/api/gc/v1"
+
+# Unix socket path for same-host deployments (alternative to grapi_url).
+# socket_path = "/var/run/kopano/server.sock"
+
+tls_skip_verify = false
+
+# --- Example: local Kopano deployment ---
+#
+# [backend.kopano]
+# url       = "https://kopano.company.local"
+# grapi_url = "https://kopano.company.local/api/gc/v1"
+
+
+# =============================================================================
+# OPEN-XCHANGE — Open-Xchange App Suite
+# =============================================================================
+# Connects via the OX HTTP API (endpoint /ajax/).
+# Supported versions: OX App Suite 7.10.x or newer.
+#
+# Authentication uses a session cookie obtained from /ajax/login.
+#
+# HTTP API reference:
+#   https://documentation.open-xchange.com/latest/middleware/http_api/
+# =============================================================================
+[backend.openxchange]
+
+# Open-Xchange server base URL (no trailing slash).
+url = "https://ox.example.com"
+
+# OX HTTP API version: "v1" (stable) or "v2" (beta).
+api_version = "v1"
+
+tls_skip_verify = false
+
+# --- Example: Open-Xchange ---
+#
+# [backend.openxchange]
+# url         = "https://ox.company.com"
+# api_version = "v1"

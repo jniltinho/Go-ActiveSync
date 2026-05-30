@@ -1,0 +1,58 @@
+# Binaries
+bin/
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Go build cache
+*.test
+*.out
+
+# Go module download cache (never commit)
+vendor/
+
+# Coverage reports
+coverage.out
+coverage.html
+
+# Config files with real credentials (keep only the example)
+config.toml
+config.local.toml
+*.local.toml
+.claude
+Z-Push
+skills-lock.json
+
+# TLS certificates
+*.pem
+*.crt
+*.key
+*.p12
+*.pfx
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Editor / IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# OS
+__MACOSX/
+
+# Logs
+*.log
+logs/
+
+# Temp / scratch
+tmp/
+temp/
